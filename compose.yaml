@@ -15,6 +15,7 @@ services:
       - RUSTFS_ACCESS_KEY=root
       - RUSTFS_SECRET_KEY=rootroot
       - RUSTFS_CONSOLE_ENABLE=true
+      - RUSTFS_REGION=us-west-1
       # Set `RUSTFS_SERVER_DOMAINS` to enable virtual-hosted-style for rustfs.
       # https://docs.rustfs.com/en/integration/virtual
       - RUSTFS_SERVER_DOMAINS=s3.rustfs.localhost

@@ -108,7 +108,6 @@ class S3FileFieldMixin:
             raise exceptions.ImproperlyConfigured(  # pragma: no cover
                 "Please set s3_config for field",
             )
-
         if not self.s3_config.key.validate(str(value)):
             raise exceptions.ValidationError(
                 _("File's path doesn't match with config's pattern."),
