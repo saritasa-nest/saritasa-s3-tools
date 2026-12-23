@@ -119,24 +119,27 @@ class S3UploadURLField(serializers.CharField):
         """
         if not isinstance(data, str):
             self.fail("invalid")  # pragma: no cover
+
+        parsed_data = urllib.parse.urlparse(data)
         # Crop server domain and port and get relative path to avatar
-        file_url = urllib.parse.urlparse(url=data).path
+        file_path = parsed_data.path
 
         # Crop S3 bucket name
-        file_url = file_url.split(
+        file_path = file_path.split(
             f"{self.storage.bucket_name}/",  # type: ignore
         )[-1].lstrip("/")
 
-        # Normalize url
-        file_url = urllib.parse.unquote_plus(file_url)
+        # Normalize if it's a URL
+        if parsed_data.scheme != "":
+            file_path = urllib.parse.unquote_plus(file_path)
 
         # Remove aws-location prefix to keep only file name as key
         aws_location = self.storage.location  # type: ignore
-        if aws_location and file_url.startswith(aws_location):
-            file_url = file_url.split(f"{aws_location}/")[-1]
+        if aws_location and file_path.startswith(aws_location):
+            file_path = file_path.split(f"{aws_location}/")[-1]
         if self.max_length_validator:
-            self.max_length_validator(file_url)
-        return file_url
+            self.max_length_validator(file_path)
+        return file_path
 
     def to_representation(self, value: typing.Any) -> str | None:
         """Return full file url."""

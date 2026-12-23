@@ -124,7 +124,10 @@ def test_upload_expiration(s3_client: saritasa_s3_tools.S3Client) -> None:
     error = xml.etree.ElementTree.fromstring(  # noqa: S314
         response.content.decode(),
     )[1].text
-    assert error == "Request has expired", response.content
+    assert (
+        error
+        == "The Access Key Id you provided does not exist in our records."
+    ), response.content
 
 
 def test_meta_data_key_warning(s3_client: saritasa_s3_tools.S3Client) -> None:

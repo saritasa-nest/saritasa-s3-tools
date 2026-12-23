@@ -1,8 +1,10 @@
 import collections.abc
+import mimetypes
 import typing
 
 import pytest
 from django.conf import settings
+from django.core.files.storage import default_storage
 from django.test import override_settings
 from django.urls import reverse_lazy
 from rest_framework import status, test
@@ -13,7 +15,15 @@ from example.app import factories, models
 
 
 @pytest.mark.parametrize(
-    argnames="value",
+    argnames="filename",
+    argvalues=[
+        "test.txt",
+        "IMG_+_0925.txt",
+        "file + example_PDF & % 1MB.txt",
+    ],
+)
+@pytest.mark.parametrize(
+    argnames="file_param",
     argvalues=[
         "url",
         "key",
@@ -24,16 +34,18 @@ def test_file_upload(
     api_client: test.APIClient,
     default_user: models.User | None,
     s3_get_params_url: str,
-    value: str,
+    filename: str,
+    file_param: str,
 ) -> None:
     """Test whole file upload workflow."""
     api_client.force_authenticate(default_user)
+    mime_type, _ = mimetypes.guess_type(filename)
     response: Response = api_client.post(
         path=s3_get_params_url,
         data={
-            "config": "django-files",
-            "filename": "test.txt",
-            "content_type": "text/plain",
+            "config": "django-all-file-types",
+            "filename": filename,
+            "content_type": mime_type,
             "content_length": 5000,
         },
     )  # type: ignore
@@ -43,7 +55,7 @@ def test_file_upload(
         s3_params=saritasa_s3_tools.client.S3UploadParams(**response.data),
     )
     value_to_send: str
-    match value:
+    match file_param:
         case "key":
             value_to_send = file_key
         case "url":
@@ -53,11 +65,13 @@ def test_file_upload(
     response = api_client.post(
         path=reverse_lazy("model-api-list"),
         data={
-            "file": value_to_send,
+            "all_file_types": value_to_send,
         },
     )  # type: ignore
     assert response.status_code == status.HTTP_201_CREATED, response.data
-    assert file_key in response.data["file"], response.data
+    assert (
+        default_storage.url(name=file_key) in response.data["all_file_types"]
+    ), response.data["all_file_types"]
 
 
 def test_file_upload_invalid_config_used(
